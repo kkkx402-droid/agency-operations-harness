@@ -1,6 +1,6 @@
 # Phase one implementation plan
 
-**Baseline** · Specification only. Start from the published documentation commit. Work on a dedicated feature branch. No production credentials, customer data, active automations or external communications are needed.
+Phase one starts from the published specification. See [verification](verification.md) for evidence at the implementation revision. Use a dedicated feature branch and synthetic data.
 
 ## Milestones
 

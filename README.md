@@ -4,7 +4,20 @@
 
 [中文说明](README.zh-CN.md) · [Architecture](docs/architecture.md) · [Implementation plan](docs/implementation-plan.md) · [Acceptance tests](docs/acceptance.md) · [Contributing](CONTRIBUTING.md)
 
-> **Design stage.** This baseline contains the specification and implementation plan. There is no executable release yet. All examples describe fictional agencies and proposed behavior.
+> **Phase one runs locally with synthetic fixtures.** The SQLite service, read-only readers, scoped MCP, operator dashboard and full replay are available.
+
+## Quick start
+
+Use Node.js 24 LTS (pinned in `.nvmrc`) and the locked npm dependencies.
+
+```sh
+npm ci
+npm run check
+npm run replay
+npm run demo
+```
+
+Open the loopback URL printed by the demo and enter the generated local sign-in code. The demo and replay each use an isolated temporary database. See the [local runbook](docs/runbook.md) for MCP launch, source contracts and rollback, and [verification](docs/verification.md) for A01–A24 evidence.
 
 Agency Operations Harness coordinates work across support conversations, business systems and product teams. A customer should be able to ask once, get help with the work itself and have someone check back when the next step becomes possible.
 

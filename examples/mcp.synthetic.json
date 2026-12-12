@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "agency-desk-synthetic": {
+      "command": "node",
+      "args": ["src/mcp.ts", ".local/synthetic.sqlite", "desk-north"]
+    }
+  }
+}
