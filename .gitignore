@@ -1,0 +1,15 @@
+node_modules/
+.local/
+.env*
+*.sqlite*
+*.db*
+*.log
+*.pem
+*.key
+.DS_Store
+coverage/
+private/
+*.private.*
+*.local.*
+dist/
+*.tsbuildinfo
