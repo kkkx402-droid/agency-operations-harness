@@ -1,6 +1,6 @@
 # Contributing
 
-This repository is at the specification stage. Start with the [implementation plan](docs/implementation-plan.md) and [engineering instructions](AGENTS.md).
+For phase-one changes, start with the [implementation plan](docs/implementation-plan.md) and [engineering instructions](AGENTS.md).
 
 ## Proposing work
 
@@ -13,6 +13,6 @@ This repository is at the specification stage. Start with the [implementation pl
 
 Include the tested revision, commands, outcomes, skipped checks and rollback notes. Review tenant isolation and failure recovery alongside the successful path. If your change introduces a dependency, document its purpose and commit the lockfile. Keep secrets and private configuration out of CI.
 
-The documentation baseline has no package installation step. Check relative links, JSON examples, diagrams, Markdown tables and the staged diff. The first implementation change should add a reproducible offline test path.
+Use the pinned Node.js toolchain. Run `npm ci`, `npm run check` and `npm run replay` on a clean checkout. Check relative links, JSON examples, diagrams, Markdown tables and the staged diff.
 
 By submitting a contribution, you agree that it is available under the [MIT license](LICENSE). Report sensitive findings using [SECURITY.md](SECURITY.md).

@@ -1,6 +1,6 @@
 # Implementation contracts
 
-Interface names below are proposed. The implementation should keep one validated domain service behind the CLI, Model Context Protocol (MCP) and local operator interface.
+The CLI, Model Context Protocol (MCP) and local operator interface share a validated domain service. See the [local runbook](runbook.md) for the implemented snapshot shapes and launch steps.
 
 ## Bound sessions
 

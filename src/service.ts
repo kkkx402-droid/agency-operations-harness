@@ -170,9 +170,13 @@ export class CaseService {
       return result;
     });
   }
+  protected auditContext(actor: string): Audit["context"] {
+    const binding = this.binding(actor);
+    return binding && { skills: binding.skills, rules: [] };
+  }
   protected audit(actor: string, subject: string, action: string, key: string, reason: string,
     revisions?: { oldRevision?: number; newRevision: number }, evidenceRefs: string[] = []) {
-    const entry: Audit = { id: this.newId(), at: this.now(), actor, subject, action, key, reason, ...revisions, evidenceRefs };
+    const entry: Audit = { id: this.newId(), at: this.now(), actor, subject, action, key, reason, ...revisions, evidenceRefs, context: this.auditContext(actor) };
     this.store.run("INSERT INTO audit VALUES (?, ?, ?)", entry.id, subject, JSON.stringify(entry));
   }
   protected caseRecord(id: string): WorkCase | undefined {
@@ -193,7 +197,7 @@ export class CaseService {
   protected sourceId(conversation: string, entry: SourceRef) {
     return stableId("event", entry.provider, conversation, entry.event, entry.revision);
   }
-  private intentSource(conversation: string, entry: SourceRef) {
+  protected intentSource(conversation: string, entry: SourceRef) {
     return stableId("source", entry.provider, conversation, entry.event);
   }
   /** Trusted intake projection. The caller provides only normalized metadata. */
@@ -207,11 +211,11 @@ export class CaseService {
     const id = this.sourceId(input.conversation, input);
     const existing = this.store.record<Intake>("SELECT value FROM intake WHERE id=?", id);
     if (existing) {
-      const { observedAt, decision, attachments, direction, kind } = existing;
+      const { observedAt, attachments, direction, kind } = existing;
       requireThat(input.observedAt === observedAt && normalize(input.attachments) === normalize(attachments) &&
         input.direction === direction && input.kind === kind, "source_conflict");
       // Intake decisions belong to the desk after ingestion.
-      return { ...existing, decision };
+      return existing;
     }
     const item = { ...input, id };
     this.store.run("INSERT INTO intake VALUES (?, ?)", id, JSON.stringify(item));
@@ -232,6 +236,7 @@ export class CaseService {
     const existing = this.store.one("SELECT case_id FROM intent WHERE source=? AND intent=?", source, intent);
     requireThat(!existing || existing.case_id === item.id, "intent_conflict");
     this.store.run("INSERT OR IGNORE INTO intent VALUES (?, ?, ?)", source, intent, item.id);
+    this.store.run("INSERT OR IGNORE INTO case_event VALUES (?, ?, ?)", item.id, intake.id, intent);
     this.store.run("UPDATE intake SET value=? WHERE id=?", JSON.stringify({ ...intake, decision: "linked" }), intake.id);
   }
   openCase(actor: Actor, raw: unknown): WorkCase {
@@ -313,16 +318,23 @@ export class CaseService {
   recordEvidence(raw: unknown): Evidence {
     const input = parse(trustedEvidence, raw);
     return this.store.write(() => {
-      requireThat(this.caseRecord(input.caseId), "not_found");
-      requireThat(input.kind !== "outcome" || input.outcome, "invalid_input");
+      const item = this.caseRecord(input.caseId);
+      requireThat(item, "not_found");
+      requireThat(input.kind !== "outcome" || (input.outcome && item.businessRef), "invalid_input");
       if (input.taskId) {
         const task = this.store.record<Task>("SELECT value FROM task WHERE id=? AND case_id=?", input.taskId, input.caseId);
         requireThat(task?.state === "claimed", "not_found");
       }
       const prior = this.store.record<Evidence>("SELECT value FROM evidence WHERE id=?", input.id);
-      requireThat(!prior || normalize(prior) === normalize(input), "source_conflict");
-      if (!prior) this.store.run("INSERT INTO evidence VALUES (?, ?, ?)", input.id, input.caseId, JSON.stringify(input));
-      return input;
+      const projected: Evidence = { ...input, businessRef: input.kind === "outcome" ? item.businessRef! : undefined };
+      if (prior) {
+        // Evidence captured by the first schema did not include the business target.
+        const expected = prior.businessRef === undefined ? input : projected;
+        requireThat(normalize(prior) === normalize(expected), "source_conflict");
+        return prior;
+      }
+      this.store.run("INSERT INTO evidence VALUES (?, ?, ?)", projected.id, projected.caseId, JSON.stringify(projected));
+      return projected;
     });
   }
   protected caseEvidence(caseId: string, refs: string[]): Evidence[] {
@@ -342,7 +354,7 @@ export class CaseService {
         requireThat(this.tasks(item.id).every(task => !task.required || task.state === "accepted"), "required_task_open");
         const refs = this.caseEvidence(item.id, input.evidenceRefs);
         requireThat(refs.some(entry => entry.kind === "outcome" && entry.outcome === item.expectedOutcome &&
-          entry.observedAt <= this.now() && entry.observedAt >= item.createdAt), "missing_verification");
+          (entry.businessRef === undefined || entry.businessRef === item.businessRef) && entry.observedAt <= this.now() && entry.observedAt >= item.createdAt), "missing_verification");
         return this.saveCase({ ...item, state: "closed", resolution: input.resolution, evidenceRefs: input.evidenceRefs },
           actor.principal, "close", input.key, input.resolution, input.evidenceRefs);
       });
@@ -643,6 +655,7 @@ export class CaseService {
       this.audit(actor.principal, id, "reconcile", originalKey, "original_receipt", undefined, [originalCommandKey]);
     });
   }
+  protected scanAdditional(_at: string) {}
   scan() {
     return this.store.write(() => {
       const at = this.now();
@@ -664,6 +677,7 @@ export class CaseService {
           }
         }
       }
+      this.scanAdditional(at);
       const notices = this.store.records<Notice>(`SELECT value FROM notice
         WHERE json_extract(value, '$.state') IN ('pending','leased')`);
       for (const notice of notices) {

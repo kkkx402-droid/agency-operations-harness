@@ -40,6 +40,43 @@ const migrations = [
     PRIMARY KEY(principal, generation, key)
   ) STRICT;
   CREATE TABLE health (id TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;`,
+  `CREATE TABLE case_event (
+    case_id TEXT NOT NULL REFERENCES case_record(id),
+    event_id TEXT NOT NULL REFERENCES intake(id), intent TEXT NOT NULL,
+    PRIMARY KEY(case_id, event_id, intent)
+  ) STRICT;
+  INSERT OR IGNORE INTO case_event
+    SELECT a.subject, json_extract(a.value, '$.evidenceRefs[0]'),
+      CASE WHEN json_extract(a.value, '$.action')='open' THEN json_extract(c.value, '$.intent') ELSE '' END
+    FROM audit a JOIN case_record c ON c.id=a.subject
+    WHERE json_extract(a.value, '$.action') IN ('open','link_event');
+  CREATE TABLE event_head (
+    id TEXT PRIMARY KEY, revision INTEGER NOT NULL
+  ) STRICT;
+  CREATE TABLE fact (
+    id TEXT PRIMARY KEY, agency TEXT NOT NULL, value TEXT NOT NULL
+  ) STRICT;
+  CREATE TABLE draft (
+    id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES case_record(id),
+    fact_id TEXT NOT NULL REFERENCES fact(id), value TEXT NOT NULL
+  ) STRICT;
+  CREATE INDEX draft_fact ON draft(fact_id);
+  CREATE TABLE adapter_health (id TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;`,
+  `CREATE TABLE signal (
+    id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES case_record(id), issue_id TEXT REFERENCES issue(id), value TEXT NOT NULL
+  ) STRICT;
+  CREATE INDEX signal_case ON signal(case_id);
+  CREATE INDEX signal_issue ON signal(issue_id);
+  CREATE TABLE issue (id TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;
+  CREATE TABLE issue_history (
+    issue_id TEXT NOT NULL REFERENCES issue(id), at TEXT NOT NULL, value TEXT NOT NULL
+  ) STRICT;
+  CREATE INDEX issue_history_by_day ON issue_history(at, issue_id);
+  CREATE TABLE rule (
+    id TEXT PRIMARY KEY, topic TEXT NOT NULL, scope TEXT NOT NULL, version INTEGER NOT NULL, value TEXT NOT NULL,
+    UNIQUE(topic, scope, version)
+  ) STRICT;
+  CREATE UNIQUE INDEX rule_active ON rule(topic, scope) WHERE json_extract(value, '$.state')='active';`,
 ];
 
 export class Store {

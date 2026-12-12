@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -15,11 +16,17 @@ function harness(t: TestContext) {
   const path = join(dir, "work.sqlite");
   const clock = fixtureClock();
   let service = new CaseService(path, { clock });
+  let open = true;
   service.configure(bindings);
-  t.after(() => { service.close(); rmSync(dir, { recursive: true, force: true }); });
+  const stop = () => {
+    if (open) service.close();
+    open = false;
+  };
+  t.after(() => { stop(); rmSync(dir, { recursive: true, force: true }); });
   return {
     path, clock, service,
-    restart() { service.close(); service = new CaseService(path, { clock }); return service; },
+    stop,
+    restart() { stop(); service = new CaseService(path, { clock }); open = true; return service; },
   };
 }
 const denied = (fn: () => unknown, code: string) => assert.throws(fn, { code });
@@ -117,8 +124,14 @@ test("A06 only related outcome evidence closes a verifying case", t => {
   const close = { caseId: item.id, expectedRevision: verifying.revision, key: "close", resolution: "Partner continued" };
   service.recordEvidence({ id: "reply", caseId: item.id, observedAt: clock.now(), kind: "reply" });
   denied(() => service.closeCase(actor, { ...close, evidenceRefs: ["reply"] }), "missing_verification");
+  service.recordEvidence({ id: "old-target", caseId: item.id, observedAt: clock.now(),
+    kind: "outcome", outcome: "Partner can continue" });
+  service.followCase(actor, { ...verifyInput(item.id, 2), action: "resume", key: "correct-target", businessRef: "application-corrected" });
+  const recheck = service.followCase(actor, { ...verifyInput(item.id, 3), key: "verify-corrected" });
+  const corrected = { ...close, expectedRevision: recheck.revision };
+  denied(() => service.closeCase(actor, { ...corrected, evidenceRefs: ["old-target"] }), "missing_verification");
   service.recordEvidence({ id: "outcome", caseId: item.id, observedAt: clock.now(), kind: "outcome", outcome: "Partner can continue" });
-  assert.equal(service.closeCase(actor, { ...close, evidenceRefs: ["outcome"] }).state, "closed");
+  assert.equal(service.closeCase(actor, { ...corrected, evidenceRefs: ["outcome"] }).state, "closed");
   clock.set(time("11:00"));
   assert.equal(service.scan().dueCases, 0);
   assert.equal(service.readInbox(actor).items.length, 0);
@@ -177,9 +190,15 @@ test("A10 durable due scan across restart and idle scheduler", t => {
   const { item } = seedCase(h.service);
   assert.deepEqual(h.service.scan(), { at: time("09:00"), dueCases: 0, dueTasks: 0, modelCalls: 0 });
   h.clock.set(time("09:31"));
+  h.stop();
+  for (let processId = 0; processId < 2; processId++) {
+    const restarted = spawnSync(process.execPath, ["test/scanner-process.ts", h.path, h.clock.now()], {
+      encoding: "utf8", env: {}, timeout: 10_000,
+    });
+    assert.equal(restarted.status, 0, restarted.stderr);
+    assert.deepEqual(JSON.parse(restarted.stdout), { at: time("09:31"), dueCases: 1, dueTasks: 0, modelCalls: 0 });
+  }
   const service = h.restart();
-  service.scan();
-  service.scan();
   const actor = service.launch("desk-north");
   const inbox = service.readInbox(actor).items;
   assert.deepEqual(inbox.map(notice => [notice.subject, notice.reason]), [[item.id, "case_due"]]);

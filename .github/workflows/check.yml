@@ -1,0 +1,27 @@
+name: Synthetic phase-one checks
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run check
+      - name: Compare two offline replays
+        run: |
+          npm run replay > "$RUNNER_TEMP/agency-replay-first.txt"
+          npm run replay > "$RUNNER_TEMP/agency-replay-second.txt"
+          diff -u "$RUNNER_TEMP/agency-replay-first.txt" "$RUNNER_TEMP/agency-replay-second.txt"
+          cat "$RUNNER_TEMP/agency-replay-first.txt"

@@ -21,9 +21,9 @@ These instructions govern contributions throughout this repository. For the resp
 
 ## Development and review
 
-Use Node.js 24 LTS and TypeScript for the planned implementation, with SQLite on a local disk. Pin the toolchain, commit the lockfile and add repeatable scripts in the first implementation PR. The documentation baseline has no install or test commands yet.
+Use Node.js 24 LTS and TypeScript for the planned implementation, with SQLite on a local disk. Keep the toolchain pinned, commit the lockfile and preserve the repeatable local scripts.
 
-For each change, run the checks that exist at that revision. Once bootstrapped, the expected clean-clone checks are `npm ci`, `npm run check` and `npm run replay`. Include a deterministic clock, file-backed restart tests, denial tests and synthetic adapter fixtures. A passing in-memory happy path alone is insufficient.
+For each change, run the checks that apply. The expected clean-clone checks are `npm ci`, `npm run check` and `npm run replay`. Include a deterministic clock, file-backed restart tests, denial tests and synthetic adapter fixtures. A passing in-memory happy path alone is insufficient.
 
 Use a focused feature branch. Keep pull requests reviewable, link requirement IDs and update the document that owns changed behavior. Do not merge your own work or switch live traffic as part of implementation. Keep the README accurate about what can be run today. If adding an adapter, document the minimum input, filtering, failure mode, deduplication key and rollback.
 

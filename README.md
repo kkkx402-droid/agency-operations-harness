@@ -4,7 +4,7 @@
 
 [中文说明](README.zh-CN.md) · [Architecture](docs/architecture.md) · [Implementation plan](docs/implementation-plan.md) · [Acceptance tests](docs/acceptance.md) · [Contributing](CONTRIBUTING.md)
 
-> **Offline implementation.** The first reviewable slice covers case ownership and durable handoffs (M1–M2). The replay uses fictional data.
+> **Phase one runs locally with synthetic fixtures.** The SQLite service, read-only readers, scoped MCP, operator dashboard and full replay are available.
 
 ## Quick start
 
@@ -14,9 +14,10 @@ Use Node.js 24 LTS (pinned in `.nvmrc`) and the locked npm dependencies.
 npm ci
 npm run check
 npm run replay
+npm run demo
 ```
 
-The tests exercise A01–A12, including SQLite restart, concurrent workers, scope denials and transaction recovery. Replay uses an isolated temporary database and a deterministic clock. M3–M5 are pending at this revision.
+Open the loopback URL printed by the demo and enter the generated local sign-in code. The demo and replay each use an isolated temporary database. See the [local runbook](docs/runbook.md) for MCP launch, source contracts and rollback, and [verification](docs/verification.md) for A01–A24 evidence.
 
 Agency Operations Harness coordinates work across support conversations, business systems and product teams. A customer should be able to ask once, get help with the work itself and have someone check back when the next step becomes possible.
 

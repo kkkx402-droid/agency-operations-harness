@@ -1,6 +1,6 @@
 # Acceptance and replay specification
 
-These are planned tests, not claims of passing results. Use invented organizations, stable IDs, a temporary file-backed database and a controllable clock. The replay must work offline without an LLM.
+This matrix defines the required observations. Recorded test results are in [phase-one verification](verification.md). Use invented organizations, stable IDs, a temporary file-backed database and a controllable clock. The replay must work offline without an LLM.
 
 ## Reference replay
 

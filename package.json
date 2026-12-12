@@ -11,10 +11,12 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.ts",
     "check": "npm run typecheck && npm test",
-    "replay": "node src/replay.ts"
+    "replay": "node src/replay.ts",
+    "demo": "node src/cli.ts demo"
   },
   "license": "MIT",
   "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
     "zod": "4.6.7"
   },
   "devDependencies": {

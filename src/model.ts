@@ -55,10 +55,10 @@ export interface Task {
 }
 export interface Evidence {
   id: string; caseId: string; taskId?: string; kind: "source" | "reply" | "outcome";
-  outcome?: string; observedAt: string;
+  outcome?: string; businessRef?: string; observedAt: string;
 }
 export interface Notice {
-  id: string; recipient: string; kind: "case" | "task" | "intake" | "issue";
+  id: string; recipient: string; kind: "case" | "task" | "intake" | "issue" | "source_review";
   subject: string; reason: string; occurrence: string; availableAt: string;
   state: "pending" | "leased" | "acknowledged" | "superseded" | "reconcile";
   leaseUntil?: string; deliveryKey?: string; commandKey?: string; deliveryGeneration?: number;
@@ -66,6 +66,7 @@ export interface Notice {
 export interface Audit {
   id: string; at: string; actor: string; subject: string; action: string;
   key: string; reason: string; oldRevision?: number; newRevision?: number; evidenceRefs: string[];
+  context?: { skills: string[]; rules: string[] };
 }
 export class DomainError extends Error {
   readonly code: string;
